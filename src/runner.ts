@@ -168,7 +168,10 @@ export const toTestFileRun = (run: SpecificationsRun, testFile: string): TestFil
   };
 };
 
-export const createTestRunner = async (root: string): Promise<TestRunner> => {
+export const createTestRunner = async (
+  root: string,
+  projects: readonly string[] | undefined,
+): Promise<TestRunner> => {
   await using resources = new AsyncDisposableStack();
   const reportsDirectory = await mkdtemp(join(tmpdir(), REPORTS_DIRECTORY_PREFIX));
 
@@ -177,6 +180,7 @@ export const createTestRunner = async (root: string): Promise<TestRunner> => {
   const collector = thisMod.createCoverageCollector();
   const vitest = await startVitest(await loadCreateVitest(root), {
     root,
+    projects,
     reportsDirectory,
     onCoverage: collector.collect,
   });

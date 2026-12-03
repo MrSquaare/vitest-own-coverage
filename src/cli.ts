@@ -11,7 +11,7 @@ import { createTestRunner } from "./runner.ts";
 
 export type CheckCommandArgs = ParsedArgs<typeof argsDef>;
 
-const TEST_INFIX_SEPARATOR = ",";
+const LIST_SEPARATOR = ",";
 const SUCCESS_EXIT_CODE = 0;
 const FAILURE_EXIT_CODE = 1;
 
@@ -27,6 +27,10 @@ const argsDef = {
       "Comma-separated infixes between the source name and the extension of test files, such as test in example.test.ts",
     default: DEFAULT_TEST_INFIXES,
   },
+  project: {
+    type: "string",
+    description: "Comma-separated names of the Vitest projects to check, such as unit",
+  },
   format: {
     type: "enum",
     description: "Output format",
@@ -35,22 +39,40 @@ const argsDef = {
   },
 } satisfies ArgsDef;
 
-export const toCheckOptions = (args: CheckCommandArgs): CheckOptions => {
-  const testInfixes = args["test-infixes"].split(TEST_INFIX_SEPARATOR);
+export const toCommaSeparatedValues = (
+  option: string,
+  valueName: string,
+  value: string,
+): string[] => {
+  const values = value.split(LIST_SEPARATOR);
 
-  if (testInfixes.some((infix) => infix === "")) {
+  if (values.some((item) => item === "")) {
     throw new Error(
-      `Invalid --test-infixes value "${args["test-infixes"]}": every comma-separated infix must be non-empty.`,
+      `Invalid --${option} value "${value}": every comma-separated ${valueName} must be non-empty.`,
     );
   }
 
-  return { testInfixes };
+  return values;
+};
+
+export const toCheckOptions = (args: CheckCommandArgs): CheckOptions => {
+  return {
+    testInfixes: thisMod.toCommaSeparatedValues("test-infixes", "infix", args["test-infixes"]),
+  };
+};
+
+export const toProjects = (args: CheckCommandArgs): readonly string[] | undefined => {
+  if (args.project === undefined) {
+    return undefined;
+  }
+
+  return thisMod.toCommaSeparatedValues("project", "project name", args.project);
 };
 
 export const runCheck = async (args: CheckCommandArgs): Promise<void> => {
   const root = resolve(args.root);
   const options = thisMod.toCheckOptions(args);
-  await using runner = await createTestRunner(root);
+  await using runner = await createTestRunner(root, thisMod.toProjects(args));
   const report = await checkProject(runner, options);
 
   console.log(

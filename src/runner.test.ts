@@ -464,7 +464,7 @@ describe("createTestRunner", () => {
     mockedLoadCreateVitest.mockResolvedValueOnce(createVitest);
     mockedStartVitest.mockResolvedValueOnce(vitest);
 
-    const runner = await createTestRunner(ROOT);
+    const runner = await createTestRunner(ROOT, undefined);
     const collector = createCoverageCollectorSpy.mock.results[0]?.value as CoverageCollector;
 
     expect(runner.testFiles).toEqual([TEST_FILE, OTHER_TEST_FILE]);
@@ -475,6 +475,7 @@ describe("createTestRunner", () => {
     expect(mockedLoadCreateVitest).toHaveBeenNthCalledWith(1, ROOT);
     expect(mockedStartVitest).toHaveBeenNthCalledWith(1, createVitest, {
       root: ROOT,
+      projects: undefined,
       reportsDirectory: REPORTS_DIRECTORY,
       onCoverage: collector.collect,
     });
@@ -502,7 +503,7 @@ describe("createTestRunner", () => {
     mockedStartVitest.mockResolvedValueOnce(vitest);
     runSpecificationsSpy.mockResolvedValueOnce({ testModules: [], coverage });
 
-    const runner = await createTestRunner(ROOT);
+    const runner = await createTestRunner(ROOT, undefined);
     const collector = createCoverageCollectorSpy.mock.results[0]?.value as CoverageCollector;
 
     await expect(runner.runAllTestFiles()).resolves.toEqual(coverage);
@@ -540,7 +541,7 @@ describe("createTestRunner", () => {
     runSpecificationsSpy.mockResolvedValueOnce(run);
     toTestFileRunSpy.mockReturnValueOnce(testFileRun);
 
-    const runner = await createTestRunner(ROOT);
+    const runner = await createTestRunner(ROOT, undefined);
     const collector = createCoverageCollectorSpy.mock.results[0]?.value as CoverageCollector;
 
     await expect(runner.runTestFile(TEST_FILE, ["first"])).resolves.toEqual(testFileRun);
@@ -582,7 +583,7 @@ describe("createTestRunner", () => {
     mockedStartVitest.mockResolvedValueOnce(vitest);
     mockedRm.mockResolvedValueOnce(undefined);
 
-    const runner = await createTestRunner(ROOT);
+    const runner = await createTestRunner(ROOT, undefined);
 
     await runner[Symbol.asyncDispose]();
 
@@ -613,7 +614,7 @@ describe("createTestRunner", () => {
     mockedStartVitest.mockResolvedValueOnce(vitest);
     mockedRm.mockResolvedValueOnce(undefined);
 
-    await expect(createTestRunner(ROOT)).rejects.toThrow(
+    await expect(createTestRunner(ROOT, undefined)).rejects.toThrow(
       new Error(
         `Failed to check ${ROOT}: coverage.include is not set in its Vitest config. Set it to the source files that must be tested.`,
       ),

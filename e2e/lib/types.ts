@@ -2,6 +2,7 @@ export type FixtureName =
   | "covered"
   | "uncovered"
   | "custom-infix"
+  | "projects"
   | "missing-coverage-include"
   | "unsupported-vitest"
   | "invalid-vitest";

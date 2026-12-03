@@ -89,10 +89,11 @@ Describe blocks are matched by the names Vitest gives them, so `describe(example
 
 ### Options
 
-| Option           | Default     | Description                                                             |
-| ---------------- | ----------- | ----------------------------------------------------------------------- |
-| `--test-infixes` | `test,spec` | Comma-separated infixes between the source name and test file extension |
-| `--format`       | `text`      | `text` for people, `json` for tools and agents                          |
+| Option           | Default       | Description                                                             |
+| ---------------- | ------------- | ----------------------------------------------------------------------- |
+| `--test-infixes` | `test,spec`   | Comma-separated infixes between the source name and test file extension |
+| `--project`      | Every project | Comma-separated names of the Vitest projects to check                   |
+| `--format`       | `text`        | `text` for people, `json` for tools and agents                          |
 
 ### Configuration
 
