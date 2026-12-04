@@ -89,15 +89,15 @@ Describe blocks are matched by the names Vitest gives them, so `describe(example
 
 ### Options
 
-| Option           | Default       | Description                                                             |
-| ---------------- | ------------- | ----------------------------------------------------------------------- |
-| `--test-infixes` | `test,spec`   | Comma-separated infixes between the source name and test file extension |
-| `--project`      | Every project | Comma-separated names of the Vitest projects to check                   |
-| `--format`       | `text`        | `text` for people, `json` for tools and agents                          |
+| Option           | Type             | Default       | Description                                                             |
+| ---------------- | ---------------- | ------------- | ----------------------------------------------------------------------- |
+| `--test-infixes` | `string`         | `test,spec`   | Comma-separated infixes between the source name and test file extension |
+| `--project`      | `string`         | Every project | Comma-separated names of the Vitest projects to check                   |
+| `--format`       | `text` \| `json` | `text`        | `text` for people, `json` for tools and agents                          |
 
 ### Configuration
 
-Tests run with the Vitest installed in `<root>`, which must satisfy the supported range of the `vitest` peer dependency, and with its configuration: its `include` and `exclude` choose the test files, and its `coverage.include` and `coverage.exclude` choose the source files to check. `coverage.include` is required. The checks use their own coverage reports directory and ignore `coverage.thresholds`.
+Tests run with the Vitest installed in `<root>`, which must satisfy the supported range of the `vitest` peer dependency, and with its configuration: its `include` and `exclude` choose the test files, and its `coverage.include` and `coverage.exclude` choose the source files to check. `coverage.include` is required. Each test file runs in a single checked project: when several projects include the same test file, select the projects to check with `--project`. The checks use their own coverage reports directory and ignore `coverage.thresholds`.
 
 ## Contributing
 
