@@ -60,16 +60,24 @@ export const createCoverageCollector = (): CoverageCollector => {
 export const indexSpecifications = (
   specifications: readonly VitestSpecification[],
 ): Map<string, VitestSpecification> => {
+  const specificationsByTestFile = Map.groupBy(
+    specifications,
+    (specification) => specification.moduleId,
+  );
   const index = new Map<string, VitestSpecification>();
 
-  for (const specification of specifications) {
-    if (index.has(specification.moduleId)) {
+  for (const [testFile, [specification, ...otherSpecifications]] of specificationsByTestFile) {
+    if (otherSpecifications.length > 0) {
+      const projectNames = [specification, ...otherSpecifications].map(
+        ({ project }) => project.name,
+      );
+
       throw new Error(
-        `Test file ${specification.moduleId} runs in several Vitest projects. Check each project with its own root instead.`,
+        `Test file ${testFile} runs in the Vitest projects ${projectNames.join(", ")}. Select the projects to check with --project.`,
       );
     }
 
-    index.set(specification.moduleId, specification);
+    index.set(testFile, specification);
   }
 
   return index;

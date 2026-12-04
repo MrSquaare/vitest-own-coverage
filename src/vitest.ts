@@ -43,6 +43,7 @@ export interface VitestModule {
 }
 
 export interface VitestProject {
+  readonly name: string;
   createSpecification(moduleId: string, options: { testIds: string[] }): VitestSpecification;
 }
 
