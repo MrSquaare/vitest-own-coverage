@@ -192,9 +192,8 @@ describe("readVitestVersion", () => {
     expect(mockedParseJSON).toHaveBeenCalledTimes(1);
     expect(mockedParseJSON).toHaveBeenNthCalledWith(
       1,
-      "Vitest package.json",
       '{"name":"vitest","version":"5.0.5"}',
-      mockedParseJSON.mock.calls[0]?.[2],
+      mockedParseJSON.mock.calls[0]?.[1],
     );
   });
 });

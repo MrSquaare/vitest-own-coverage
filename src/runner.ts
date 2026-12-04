@@ -34,7 +34,7 @@ export interface TestRunner extends AsyncDisposable {
 const REPORTS_DIRECTORY_PREFIX = "vitest-own-coverage-";
 
 export const parseCoverageReport = (coverage: unknown): CoverageReport => {
-  return parseJSON("Vitest coverage report", JSON.stringify(coverage), coverageReportSchema);
+  return parseJSON(JSON.stringify(coverage), coverageReportSchema);
 };
 
 export const createCoverageCollector = (): CoverageCollector => {

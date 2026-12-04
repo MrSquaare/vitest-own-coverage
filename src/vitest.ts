@@ -144,7 +144,7 @@ export const readVitestVersion = async (root: string): Promise<string> => {
   const path = thisMod.resolveProjectModule(root, VITEST_PACKAGE_JSON_SPECIFIER);
   const content = await readFile(path, "utf8");
 
-  return parseJSON("Vitest package.json", content, vitestPackageJsonSchema).version;
+  return parseJSON(content, vitestPackageJsonSchema).version;
 };
 
 export const assertSupportedVitestVersion = (root: string, version: string): void => {
