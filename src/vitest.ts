@@ -9,6 +9,7 @@ import { satisfies } from "semver";
 import * as z from "zod";
 
 import packageJson from "../package.json" with { type: "json" };
+import { parseJSON } from "./json.ts";
 import * as thisMod from "./vitest.ts";
 
 export type VitestTestResult = {
@@ -136,7 +137,7 @@ export const readVitestVersion = async (root: string): Promise<string> => {
   const path = thisMod.resolveProjectModule(root, VITEST_PACKAGE_JSON_SPECIFIER);
   const content = await readFile(path, "utf8");
 
-  return vitestPackageJsonSchema.parse(JSON.parse(content)).version;
+  return parseJSON("Vitest package.json", content, vitestPackageJsonSchema).version;
 };
 
 export const assertSupportedVitestVersion = (root: string, version: string): void => {
