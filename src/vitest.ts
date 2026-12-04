@@ -43,6 +43,7 @@ export interface VitestModule {
 }
 
 export interface VitestProject {
+  readonly name: string;
   createSpecification(moduleId: string, options: { testIds: string[] }): VitestSpecification;
 }
 
@@ -74,6 +75,7 @@ export type CreateVitest = (
 
 export type StartVitestParams = {
   readonly root: string;
+  readonly projects: readonly string[] | undefined;
   readonly reportsDirectory: string;
   readonly onCoverage: (coverage: unknown) => void;
 };
@@ -116,7 +118,12 @@ export const startVitest = async (
   params: StartVitestParams,
 ): Promise<VitestInstance> => {
   return create(
-    { root: params.root, watch: false, reporters: [{ onCoverage: params.onCoverage }] },
+    {
+      root: params.root,
+      project: params.projects === undefined ? undefined : [...params.projects],
+      watch: false,
+      reporters: [{ onCoverage: params.onCoverage }],
+    },
     thisMod.createViteOverrides(params.reportsDirectory),
   );
 };

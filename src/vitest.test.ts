@@ -92,14 +92,43 @@ describe("startVitest", () => {
     create.mockResolvedValueOnce(vitest);
 
     await expect(
-      startVitest(create, { root: ROOT, reportsDirectory: REPORTS_DIRECTORY, onCoverage }),
+      startVitest(create, {
+        root: ROOT,
+        projects: undefined,
+        reportsDirectory: REPORTS_DIRECTORY,
+        onCoverage,
+      }),
     ).resolves.toEqual(vitest);
     expect(createViteOverridesSpy).toHaveBeenCalledTimes(1);
     expect(createViteOverridesSpy).toHaveBeenNthCalledWith(1, REPORTS_DIRECTORY);
     expect(create).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenNthCalledWith(
       1,
-      { root: ROOT, watch: false, reporters: [{ onCoverage }] },
+      { root: ROOT, project: undefined, watch: false, reporters: [{ onCoverage }] },
+      overrides,
+    );
+  });
+
+  it("should filter the Vitest projects when projects are given", async () => {
+    const vitest = {} as VitestInstance;
+    const overrides: ViteUserConfig = { plugins: [] };
+    const onCoverage = vi.fn();
+    const create = vi.fn<CreateVitest>();
+
+    createViteOverridesSpy.mockReturnValueOnce(overrides);
+    create.mockResolvedValueOnce(vitest);
+
+    await startVitest(create, {
+      root: ROOT,
+      projects: ["unit", "lib"],
+      reportsDirectory: REPORTS_DIRECTORY,
+      onCoverage,
+    });
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenNthCalledWith(
+      1,
+      { root: ROOT, project: ["unit", "lib"], watch: false, reporters: [{ onCoverage }] },
       overrides,
     );
   });

@@ -13,7 +13,13 @@ import type { CheckCommandArgs } from "./cli.ts";
 import type { TestRunner } from "./runner.ts";
 
 import * as thisMod from "./cli.ts";
-import { mainCommand, runCheck, toCheckOptions } from "./cli.ts";
+import {
+  mainCommand,
+  runCheck,
+  toCheckOptions,
+  toCommaSeparatedValues,
+  toProjects,
+} from "./cli.ts";
 import { createCheckReport, createTargetCheckResult } from "./types.fixture.ts";
 
 const ROOT_ARG = "packages/example";
@@ -23,25 +29,25 @@ const ARGS = {
   root: ROOT_ARG,
   "test-infixes": "test,spec",
   format: "text",
-} satisfies CheckCommandArgs;
+} as CheckCommandArgs;
 
 type MainCommandContext = Parameters<NonNullable<typeof mainCommand.run>>[0];
 
-describe("toCheckOptions", () => {
-  it("should split test infixes on commas", () => {
-    expect(toCheckOptions({ ...ARGS, "test-infixes": "test,spec,unit" })).toEqual({
-      testInfixes: ["test", "spec", "unit"],
-    });
+describe("toCommaSeparatedValues", () => {
+  it("should split the value on commas", () => {
+    expect(toCommaSeparatedValues("test-infixes", "infix", "test,spec,unit")).toEqual([
+      "test",
+      "spec",
+      "unit",
+    ]);
   });
 
-  it("should accept a single test infix", () => {
-    expect(toCheckOptions({ ...ARGS, "test-infixes": "test" })).toEqual({
-      testInfixes: ["test"],
-    });
+  it("should accept a single value", () => {
+    expect(toCommaSeparatedValues("test-infixes", "infix", "test")).toEqual(["test"]);
   });
 
-  it("should throw when a test infix is empty", () => {
-    expect(() => toCheckOptions({ ...ARGS, "test-infixes": "test,,spec" })).toThrow(
+  it("should throw when a value is empty", () => {
+    expect(() => toCommaSeparatedValues("test-infixes", "infix", "test,,spec")).toThrow(
       new Error(
         'Invalid --test-infixes value "test,,spec": every comma-separated infix must be non-empty.',
       ),
@@ -49,8 +55,59 @@ describe("toCheckOptions", () => {
   });
 });
 
+describe("toCheckOptions", () => {
+  const toCommaSeparatedValuesSpy = vi.spyOn(thisMod, "toCommaSeparatedValues");
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should split test infixes on commas", () => {
+    expect(
+      toCheckOptions({ ...ARGS, "test-infixes": "test,spec,unit" } as CheckCommandArgs),
+    ).toEqual({
+      testInfixes: ["test", "spec", "unit"],
+    });
+    expect(toCommaSeparatedValuesSpy).toHaveBeenCalledTimes(1);
+    expect(toCommaSeparatedValuesSpy).toHaveBeenNthCalledWith(
+      1,
+      "test-infixes",
+      "infix",
+      "test,spec,unit",
+    );
+  });
+});
+
+describe("toProjects", () => {
+  const toCommaSeparatedValuesSpy = vi.spyOn(thisMod, "toCommaSeparatedValues");
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should split project names on commas", () => {
+    expect(toProjects({ ...ARGS, project: "unit,lib" } as CheckCommandArgs)).toEqual([
+      "unit",
+      "lib",
+    ]);
+    expect(toCommaSeparatedValuesSpy).toHaveBeenCalledTimes(1);
+    expect(toCommaSeparatedValuesSpy).toHaveBeenNthCalledWith(
+      1,
+      "project",
+      "project name",
+      "unit,lib",
+    );
+  });
+
+  it("should select every project when no project is given", () => {
+    expect(toProjects(ARGS)).toEqual(undefined);
+    expect(toCommaSeparatedValuesSpy).not.toHaveBeenCalled();
+  });
+});
+
 describe("runCheck", () => {
   const toCheckOptionsSpy = vi.spyOn(thisMod, "toCheckOptions");
+  const toProjectsSpy = vi.spyOn(thisMod, "toProjects");
   const logSpy = vi.spyOn(console, "log");
 
   afterEach(() => {
@@ -83,8 +140,10 @@ describe("runCheck", () => {
 
     expect(toCheckOptionsSpy).toHaveBeenCalledTimes(1);
     expect(toCheckOptionsSpy).toHaveBeenNthCalledWith(1, ARGS);
+    expect(toProjectsSpy).toHaveBeenCalledTimes(1);
+    expect(toProjectsSpy).toHaveBeenNthCalledWith(1, ARGS);
     expect(mockedCreateTestRunner).toHaveBeenCalledTimes(1);
-    expect(mockedCreateTestRunner).toHaveBeenNthCalledWith(1, resolve(ROOT_ARG));
+    expect(mockedCreateTestRunner).toHaveBeenNthCalledWith(1, resolve(ROOT_ARG), undefined);
     expect(mockedCheckProject).toHaveBeenCalledTimes(1);
     expect(mockedCheckProject).toHaveBeenNthCalledWith(1, runner, {
       testInfixes: ["test", "spec"],
@@ -98,6 +157,31 @@ describe("runCheck", () => {
     expect(mockedCountChecks).toHaveBeenNthCalledWith(1, report);
     expect(dispose).toHaveBeenCalledTimes(1);
     expect(process.exitCode).toEqual(0);
+  });
+
+  it("should check only the given Vitest projects", async () => {
+    const runner: TestRunner = {
+      testFiles: [],
+      runAllTestFiles: vi.fn(),
+      runTestFile: vi.fn(),
+      [Symbol.asyncDispose]: vi
+        .fn<TestRunner[typeof Symbol.asyncDispose]>()
+        .mockResolvedValueOnce(undefined),
+    };
+    const report = createCheckReport({
+      untestedSourceFiles: [],
+      orphanTestFiles: [],
+      targets: [createTargetCheckResult({ failure: null, units: [] })],
+    });
+
+    mockedCreateTestRunner.mockResolvedValueOnce(runner);
+    mockedCheckProject.mockResolvedValueOnce(report);
+    logSpy.mockImplementationOnce(() => undefined);
+
+    await runCheck({ ...ARGS, project: "unit" } as CheckCommandArgs);
+
+    expect(mockedCreateTestRunner).toHaveBeenCalledTimes(1);
+    expect(mockedCreateTestRunner).toHaveBeenNthCalledWith(1, resolve(ROOT_ARG), ["unit"]);
   });
 
   it("should print a JSON report and set a failure exit code when a check fails", async () => {
@@ -121,7 +205,7 @@ describe("runCheck", () => {
     mockedCheckProject.mockResolvedValueOnce(report);
     logSpy.mockImplementationOnce(() => undefined);
 
-    await runCheck({ ...ARGS, format: "json" });
+    await runCheck({ ...ARGS, format: "json" } as CheckCommandArgs);
 
     expect(mockedFormatJsonReport).toHaveBeenCalledTimes(1);
     expect(mockedFormatJsonReport).toHaveBeenNthCalledWith(1, resolve(ROOT_ARG), report);
@@ -151,7 +235,7 @@ describe("runCheck", () => {
   });
 
   it("should throw before starting Vitest when options are invalid", async () => {
-    await expect(runCheck({ ...ARGS, "test-infixes": "," })).rejects.toThrow(
+    await expect(runCheck({ ...ARGS, "test-infixes": "," } as CheckCommandArgs)).rejects.toThrow(
       new Error('Invalid --test-infixes value ",": every comma-separated infix must be non-empty.'),
     );
     expect(mockedCreateTestRunner).not.toHaveBeenCalled();

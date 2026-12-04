@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`overlapping-projects > should check a test file of several projects in the given project 1`] = `
+"✅ src/math.test.ts → src/math.ts
+   ✅ describe("double") (lines 1-3)
+
+All 2 checks pass.
+"
+`;
+
+exports[`overlapping-projects > should fail when a test file runs in several projects 1`] = `
+{
+  "message": "Error: Test file <workspace>/src/math.test.ts runs in the Vitest projects unit, integration. Select the projects to check with --project.",
+  "stdout": "",
+}
+`;

@@ -60,16 +60,24 @@ export const createCoverageCollector = (): CoverageCollector => {
 export const indexSpecifications = (
   specifications: readonly VitestSpecification[],
 ): Map<string, VitestSpecification> => {
+  const specificationsByTestFile = Map.groupBy(
+    specifications,
+    (specification) => specification.moduleId,
+  );
   const index = new Map<string, VitestSpecification>();
 
-  for (const specification of specifications) {
-    if (index.has(specification.moduleId)) {
+  for (const [testFile, [specification, ...otherSpecifications]] of specificationsByTestFile) {
+    if (otherSpecifications.length > 0) {
+      const projectNames = [specification, ...otherSpecifications].map(
+        ({ project }) => project.name,
+      );
+
       throw new Error(
-        `Test file ${specification.moduleId} runs in several Vitest projects. Check each project with its own root instead.`,
+        `Test file ${testFile} runs in the Vitest projects ${projectNames.join(", ")}. Select the projects to check with --project.`,
       );
     }
 
-    index.set(specification.moduleId, specification);
+    index.set(testFile, specification);
   }
 
   return index;
@@ -168,7 +176,10 @@ export const toTestFileRun = (run: SpecificationsRun, testFile: string): TestFil
   };
 };
 
-export const createTestRunner = async (root: string): Promise<TestRunner> => {
+export const createTestRunner = async (
+  root: string,
+  projects: readonly string[] | undefined,
+): Promise<TestRunner> => {
   await using resources = new AsyncDisposableStack();
   const reportsDirectory = await mkdtemp(join(tmpdir(), REPORTS_DIRECTORY_PREFIX));
 
@@ -177,6 +188,7 @@ export const createTestRunner = async (root: string): Promise<TestRunner> => {
   const collector = thisMod.createCoverageCollector();
   const vitest = await startVitest(await loadCreateVitest(root), {
     root,
+    projects,
     reportsDirectory,
     onCoverage: collector.collect,
   });

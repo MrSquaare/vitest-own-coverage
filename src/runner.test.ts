@@ -106,7 +106,7 @@ describe("createCoverageCollector", () => {
 
 describe("indexSpecifications", () => {
   it("should index specifications by test file", () => {
-    const project = { createSpecification: vi.fn() };
+    const project = { createSpecification: vi.fn(), name: "unit" };
     const specification = { moduleId: TEST_FILE, project };
     const otherSpecification = { moduleId: OTHER_TEST_FILE, project };
 
@@ -119,11 +119,18 @@ describe("indexSpecifications", () => {
   });
 
   it("should throw when a test file runs in several projects", () => {
-    const specification = { moduleId: TEST_FILE, project: { createSpecification: vi.fn() } };
+    const specification = {
+      moduleId: TEST_FILE,
+      project: { createSpecification: vi.fn(), name: "unit" },
+    };
+    const storybookSpecification = {
+      moduleId: TEST_FILE,
+      project: { createSpecification: vi.fn(), name: "storybook" },
+    };
 
-    expect(() => indexSpecifications([specification, specification])).toThrow(
+    expect(() => indexSpecifications([specification, storybookSpecification])).toThrow(
       new Error(
-        `Test file ${TEST_FILE} runs in several Vitest projects. Check each project with its own root instead.`,
+        `Test file ${TEST_FILE} runs in the Vitest projects unit, storybook. Select the projects to check with --project.`,
       ),
     );
   });
@@ -131,7 +138,10 @@ describe("indexSpecifications", () => {
 
 describe("getSpecification", () => {
   it("should return specification of the whole test file", () => {
-    const specification = { moduleId: TEST_FILE, project: { createSpecification: vi.fn() } };
+    const specification = {
+      moduleId: TEST_FILE,
+      project: { createSpecification: vi.fn(), name: "unit" },
+    };
 
     expect(getSpecification(new Map([[TEST_FILE, specification]]), TEST_FILE)).toEqual(
       specification,
@@ -142,12 +152,12 @@ describe("getSpecification", () => {
   it("should create specification restricted to the test ids", () => {
     const filteredSpecification = {
       moduleId: TEST_FILE,
-      project: { createSpecification: vi.fn() },
+      project: { createSpecification: vi.fn(), name: "unit" },
     };
     const createSpecification = vi
       .fn<VitestSpecification["project"]["createSpecification"]>()
       .mockReturnValueOnce(filteredSpecification);
-    const specification = { moduleId: TEST_FILE, project: { createSpecification } };
+    const specification = { moduleId: TEST_FILE, project: { createSpecification, name: "unit" } };
 
     expect(
       getSpecification(new Map([[TEST_FILE, specification]]), TEST_FILE, ["first", "second"]),
@@ -215,7 +225,9 @@ describe("runSpecifications", () => {
   it("should run specifications and take the coverage they reported", async () => {
     const testModules: VitestModule[] = [];
     const coverage = { [`${ROOT}/src/example.ts`]: createFileCoverage() };
-    const specifications = [{ moduleId: TEST_FILE, project: { createSpecification: vi.fn() } }];
+    const specifications = [
+      { moduleId: TEST_FILE, project: { createSpecification: vi.fn(), name: "unit" } },
+    ];
     const runTestSpecifications = vi
       .fn<VitestInstance["runTestSpecifications"]>()
       .mockResolvedValueOnce({ testModules, unhandledErrors: [] });
@@ -441,9 +453,12 @@ describe("createTestRunner", () => {
 
   const otherSpecification = {
     moduleId: OTHER_TEST_FILE,
-    project: { createSpecification: vi.fn() },
+    project: { createSpecification: vi.fn(), name: "unit" },
   };
-  const specification = { moduleId: TEST_FILE, project: { createSpecification: vi.fn() } };
+  const specification = {
+    moduleId: TEST_FILE,
+    project: { createSpecification: vi.fn(), name: "unit" },
+  };
 
   afterEach(() => {
     vi.clearAllMocks();
@@ -464,7 +479,7 @@ describe("createTestRunner", () => {
     mockedLoadCreateVitest.mockResolvedValueOnce(createVitest);
     mockedStartVitest.mockResolvedValueOnce(vitest);
 
-    const runner = await createTestRunner(ROOT);
+    const runner = await createTestRunner(ROOT, undefined);
     const collector = createCoverageCollectorSpy.mock.results[0]?.value as CoverageCollector;
 
     expect(runner.testFiles).toEqual([TEST_FILE, OTHER_TEST_FILE]);
@@ -475,6 +490,7 @@ describe("createTestRunner", () => {
     expect(mockedLoadCreateVitest).toHaveBeenNthCalledWith(1, ROOT);
     expect(mockedStartVitest).toHaveBeenNthCalledWith(1, createVitest, {
       root: ROOT,
+      projects: undefined,
       reportsDirectory: REPORTS_DIRECTORY,
       onCoverage: collector.collect,
     });
@@ -502,7 +518,7 @@ describe("createTestRunner", () => {
     mockedStartVitest.mockResolvedValueOnce(vitest);
     runSpecificationsSpy.mockResolvedValueOnce({ testModules: [], coverage });
 
-    const runner = await createTestRunner(ROOT);
+    const runner = await createTestRunner(ROOT, undefined);
     const collector = createCoverageCollectorSpy.mock.results[0]?.value as CoverageCollector;
 
     await expect(runner.runAllTestFiles()).resolves.toEqual(coverage);
@@ -528,7 +544,7 @@ describe("createTestRunner", () => {
     };
     const filteredSpecification = {
       moduleId: TEST_FILE,
-      project: { createSpecification: vi.fn() },
+      project: { createSpecification: vi.fn(), name: "unit" },
     };
     const run: SpecificationsRun = { testModules: [], coverage: {} };
     const testFileRun = createTestFileRun();
@@ -540,7 +556,7 @@ describe("createTestRunner", () => {
     runSpecificationsSpy.mockResolvedValueOnce(run);
     toTestFileRunSpy.mockReturnValueOnce(testFileRun);
 
-    const runner = await createTestRunner(ROOT);
+    const runner = await createTestRunner(ROOT, undefined);
     const collector = createCoverageCollectorSpy.mock.results[0]?.value as CoverageCollector;
 
     await expect(runner.runTestFile(TEST_FILE, ["first"])).resolves.toEqual(testFileRun);
@@ -582,7 +598,7 @@ describe("createTestRunner", () => {
     mockedStartVitest.mockResolvedValueOnce(vitest);
     mockedRm.mockResolvedValueOnce(undefined);
 
-    const runner = await createTestRunner(ROOT);
+    const runner = await createTestRunner(ROOT, undefined);
 
     await runner[Symbol.asyncDispose]();
 
@@ -613,7 +629,7 @@ describe("createTestRunner", () => {
     mockedStartVitest.mockResolvedValueOnce(vitest);
     mockedRm.mockResolvedValueOnce(undefined);
 
-    await expect(createTestRunner(ROOT)).rejects.toThrow(
+    await expect(createTestRunner(ROOT, undefined)).rejects.toThrow(
       new Error(
         `Failed to check ${ROOT}: coverage.include is not set in its Vitest config. Set it to the source files that must be tested.`,
       ),
