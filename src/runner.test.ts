@@ -1,3 +1,4 @@
+import { mockedParseJSON } from "./json.mock.ts";
 import { mockedMkdtemp, mockedRm } from "./test/mocks/node-fs-promises.mock.ts";
 import { mockedLoadCreateVitest, mockedStartVitest } from "./vitest.mock.ts";
 
@@ -35,12 +36,17 @@ import {
   createTestSuiteNode,
   ROOT,
 } from "./types.fixture.ts";
+import { coverageReportSchema } from "./types.ts";
 
 const REPORTS_DIRECTORY = "/tmp/vitest-own-coverage-abc";
 const TEST_FILE = `${ROOT}/src/example.test.ts`;
 const OTHER_TEST_FILE = `${ROOT}/src/other.test.ts`;
 
 describe("parseCoverageReport", () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("should validate the JSON form of the coverage map", () => {
     const coverage = createFileCoverage();
     const coverageMap = {
@@ -58,6 +64,13 @@ describe("parseCoverageReport", () => {
     };
 
     expect(parseCoverageReport(coverageMap)).toEqual({ [coverage.path]: coverage });
+    expect(mockedParseJSON).toHaveBeenCalledTimes(1);
+    expect(mockedParseJSON).toHaveBeenNthCalledWith(
+      1,
+      "Vitest coverage report",
+      JSON.stringify(coverageMap),
+      coverageReportSchema,
+    );
   });
 });
 

@@ -1,3 +1,4 @@
+import { mockedParseJSON } from "./json.mock.ts";
 import { mockedReadFile } from "./test/mocks/node-fs-promises.mock.ts";
 import { mockedCreateRequire } from "./test/mocks/node-module.mock.ts";
 
@@ -188,6 +189,13 @@ describe("readVitestVersion", () => {
     expect(resolveProjectModuleSpy).toHaveBeenNthCalledWith(1, ROOT, "vitest/package.json");
     expect(mockedReadFile).toHaveBeenCalledTimes(1);
     expect(mockedReadFile).toHaveBeenNthCalledWith(1, VITEST_PACKAGE_JSON_PATH, "utf8");
+    expect(mockedParseJSON).toHaveBeenCalledTimes(1);
+    expect(mockedParseJSON).toHaveBeenNthCalledWith(
+      1,
+      "Vitest package.json",
+      '{"name":"vitest","version":"5.0.5"}',
+      mockedParseJSON.mock.calls[0]?.[2],
+    );
   });
 });
 

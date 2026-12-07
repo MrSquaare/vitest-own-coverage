@@ -10,6 +10,7 @@ import type {
   VitestSpecification,
 } from "./vitest.ts";
 
+import { parseJSON } from "./json.ts";
 import * as thisMod from "./runner.ts";
 import { coverageReportSchema } from "./types.ts";
 import { loadCreateVitest, startVitest } from "./vitest.ts";
@@ -33,7 +34,7 @@ export interface TestRunner extends AsyncDisposable {
 const REPORTS_DIRECTORY_PREFIX = "vitest-own-coverage-";
 
 export const parseCoverageReport = (coverage: unknown): CoverageReport => {
-  return coverageReportSchema.parse(JSON.parse(JSON.stringify(coverage)));
+  return parseJSON("Vitest coverage report", JSON.stringify(coverage), coverageReportSchema);
 };
 
 export const createCoverageCollector = (): CoverageCollector => {
