@@ -13,9 +13,12 @@ export type TargetPairing = {
 export const toSourceFile = (testFile: string, testInfixes: readonly string[]): string | null => {
   const extension = extname(testFile);
   const stem = testFile.slice(0, testFile.length - extension.length);
-  const infix = extname(stem);
+  const infix = testInfixes
+    .map((testInfix) => `.${testInfix}`)
+    .toSorted((first, second) => second.length - first.length)
+    .find((testInfix) => stem.endsWith(testInfix));
 
-  if (!testInfixes.includes(infix.slice(1))) {
+  if (infix === undefined) {
     return null;
   }
 

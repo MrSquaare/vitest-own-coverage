@@ -24,7 +24,7 @@ const argsDef = {
   "test-infixes": {
     type: "string",
     description:
-      "Comma-separated infixes between the source name and the extension of test files, such as test in example.test.ts",
+      "Comma-separated infixes between the source name and the extension of test files, such as test in example.test.ts or integration.test in example.integration.test.ts",
     default: DEFAULT_TEST_INFIXES,
   },
   project: {
