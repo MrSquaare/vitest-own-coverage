@@ -23,6 +23,18 @@ describe("toSourceFile", () => {
     );
   });
 
+  it("should remove a test infix of several parts", () => {
+    expect(toSourceFile(`${ROOT}/src/example.integration.test.ts`, ["integration.test"])).toEqual(
+      `${ROOT}/src/example.ts`,
+    );
+  });
+
+  it("should remove the longest test infix that ends the test file name", () => {
+    expect(
+      toSourceFile(`${ROOT}/src/example.integration.test.ts`, ["test", "integration.test"]),
+    ).toEqual(`${ROOT}/src/example.ts`);
+  });
+
   it("should return null when the infix is not a test infix", () => {
     expect(toSourceFile(`${ROOT}/src/example.e2e.ts`, ["test", "spec"])).toEqual(null);
   });
