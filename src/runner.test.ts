@@ -67,7 +67,6 @@ describe("parseCoverageReport", () => {
     expect(mockedParseJSON).toHaveBeenCalledTimes(1);
     expect(mockedParseJSON).toHaveBeenNthCalledWith(
       1,
-      "Vitest coverage report",
       JSON.stringify(coverageMap),
       coverageReportSchema,
     );

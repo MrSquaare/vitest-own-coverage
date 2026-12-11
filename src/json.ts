@@ -1,7 +1,6 @@
-import type * as z from "zod";
+import * as z from "zod";
 
 export const parseJSON = <TSchema extends z.ZodType>(
-  source: string,
   content: string,
   schema: TSchema,
 ): z.output<TSchema> => {
@@ -10,13 +9,15 @@ export const parseJSON = <TSchema extends z.ZodType>(
   try {
     value = JSON.parse(content);
   } catch (error) {
-    throw new Error(`Failed to parse the ${source}: it is not valid JSON.`, { cause: error });
+    throw new Error("Failed to parse the JSON content: the content is not JSON.", {
+      cause: error,
+    });
   }
 
   const result = schema.safeParse(value);
 
   if (!result.success) {
-    throw new Error(`Failed to parse the ${source}: it does not match the expected shape.`, {
+    throw new Error(`Failed to parse the JSON content: ${z.prettifyError(result.error)}`, {
       cause: result.error,
     });
   }
